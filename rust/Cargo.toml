@@ -1,0 +1,14 @@
+[workspace]
+resolver = "2"
+members = [
+    "hello/alcard-setup-core",
+    "hello/alcard-setup-protocol",
+    "apps/alcard-setupd",
+    "apps/alcard-settings",
+]
+
+[workspace.package]
+edition = "2021"
+rust-version = "1.96"
+license = "GPL-3.0-or-later"
+version = "0.1.0"

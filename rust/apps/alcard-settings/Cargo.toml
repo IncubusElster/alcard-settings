@@ -7,9 +7,9 @@ license.workspace = true
 version.workspace = true
 
 [dependencies]
-alcard-settings-core = { path = "../../crates/alcard-settings-core", features = ["pairing"] }
-alcard-input = { path = "../../crates/alcard-input" }
-alcard-l10n = { path = "../../crates/alcard-l10n" }
+alcard-settings-core = { path = "../../../vendor/alcairn-libs/rust/crates/alcard-settings-core", features = ["pairing"] }
+alcard-input = { path = "../../../vendor/alcairn-libs/rust/crates/alcard-input" }
+alcard-l10n = { path = "../../../vendor/alcairn-libs/rust/crates/alcard-l10n" }
 alcard-setup-core = { path = "../../hello/alcard-setup-core" }
 alcard-setup-protocol = { path = "../../hello/alcard-setup-protocol" }
 ratatui = { version = "=0.30.2", default-features = false, features = ["crossterm"] }
