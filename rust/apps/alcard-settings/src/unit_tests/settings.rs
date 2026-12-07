@@ -135,3 +135,23 @@ fn graphical_password_entry_hides_input_and_retains_literal_hotkeys() {
     assert!(!browser.editing());
     assert!(matches!(browser.screen().contents, Contents::Rows { .. }));
 }
+
+#[test]
+fn graphical_navigation_shows_only_the_visited_pages_and_current_field() {
+    let mut browser = Browser::new();
+    browser.locale = Locale::Ru;
+    assert!(browser.screen().path.is_empty());
+    browser.trail.push((Page::System, 0));
+    browser.trail.push((Page::Updates, 0));
+    assert_eq!(browser.screen().path, ["Система", "Обновление системы"]);
+    browser.trail.truncate(1);
+    browser.trail.push((Page::Language, 0));
+    browser.rows.clear();
+    browser.dialog = Dialog::Choose {
+        prompt: "Язык системы".into(),
+        operation: Operation::System("language"),
+        values: vec!["ru".into(), "en".into()],
+        index: 0,
+    };
+    assert_eq!(browser.screen().path, ["Язык и клавиатура", "Язык системы"]);
+}

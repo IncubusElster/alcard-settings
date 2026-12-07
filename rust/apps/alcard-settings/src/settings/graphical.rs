@@ -14,7 +14,7 @@ pub enum Contents {
 
 #[derive(PartialEq)]
 pub struct Screen {
-    pub title: String,
+    pub path: Vec<String>,
     pub contents: Contents,
     pub status: String,
     pub progress: Option<u16>,
@@ -22,6 +22,10 @@ pub struct Screen {
 }
 
 impl Browser {
+    pub fn window_title(&self) -> &'static str {
+        self.locale.text("Settings", "Настройки", "Ajustes")
+    }
+
     pub fn theme(&self) -> &Theme {
         &self.appearance.theme
     }
@@ -56,9 +60,20 @@ impl Browser {
         let l = self.locale;
         let t = |k| tr(l, k);
         let (page, selected) = self.trail.last().unwrap();
-        let mut title = match page {
-            Page::Access(install, _) => format!("{} · {}", t(page.title()), install.app_id()),
-            _ => t(page.title()).into(),
+        let mut path: Vec<String> = self
+            .trail
+            .iter()
+            .skip(1)
+            .map(|(page, _)| match page {
+                Page::Access(install, _) => format!("{} · {}", t(page.title()), install.app_id()),
+                _ => t(page.title()).into(),
+            })
+            .collect();
+        let field = |prompt: &str| {
+            self.rows
+                .get(*selected)
+                .filter(|row| !row.key.is_empty())
+                .map_or_else(|| prompt.to_owned(), |row| t(row.key).to_owned())
         };
         let back = l.text("Back", "Назад", "Atrás");
         let mut keys = ["", "", "", "", back];
@@ -103,7 +118,7 @@ impl Browser {
                     index,
                     ..
                 } => {
-                    title = prompt.clone();
+                    path.push(field(prompt));
                     keys[0] = l.text("Select", "Выбор", "Elegir");
                     Contents::Rows {
                         labels: values.iter().map(|v| value(l, v)).collect(),
@@ -116,7 +131,7 @@ impl Browser {
                     secret,
                     ..
                 } => {
-                    title = prompt.clone();
+                    path.push(field(prompt));
                     keys[0] = "OK";
                     Contents::Message(format!(
                         "{}▏",
@@ -128,7 +143,7 @@ impl Browser {
                     ))
                 }
                 Dialog::Confirm { prompt, .. } => {
-                    title = t("s.confirm").into();
+                    path.push(t("s.confirm").into());
                     keys[0] = "OK";
                     Contents::Message(prompt.clone())
                 }
@@ -149,7 +164,7 @@ impl Browser {
             }
         };
         Screen {
-            title,
+            path,
             contents,
             status,
             progress: self.update_percent.filter(|_| self.updating),

@@ -72,7 +72,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     window.set_app_id("alcard-settings");
     let browser = Browser::new();
     let view = browser.screen();
-    window.set_title(&view.title);
+    window.set_title(browser.window_title());
     window.set_maximized();
     window.commit();
     let shm = Shm::bind(&globals, &qh)?;
@@ -175,7 +175,7 @@ impl CompositorHandler for Runtime {
 }
 impl WindowHandler for Runtime {
     fn request_close(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &Window) {
-        self.exit = true;
+        self.input(Key::CtrlC);
     }
     fn configure(
         &mut self,
