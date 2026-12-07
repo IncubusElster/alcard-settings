@@ -66,7 +66,7 @@ enum ResultEvent {
     Progress(String, Option<u16>),
     Updated(io::Result<&'static str>),
 }
-struct Browser {
+pub struct Browser {
     appearance: crate::appearance::Appearance,
     trail: Vec<(Page, usize)>,
     rows: Vec<Row>,
@@ -214,8 +214,17 @@ fn worker(f: impl FnOnce() -> ResultEvent + Send + 'static) -> Receiver<ResultEv
     });
     rx
 }
+impl Default for Browser {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+mod graphical;
+pub use graphical::{Contents, Screen};
+
 impl Browser {
-    fn new() -> Self {
+    pub fn new() -> Self {
         Self {
             appearance: crate::appearance::Appearance::new(),
             trail: vec![(Page::Home, 0)],
@@ -237,7 +246,7 @@ impl Browser {
         self.loading = true;
         self.job = Some(worker(move || ResultEvent::Rows(settings::rows(&page))));
     }
-    fn poll(&mut self) {
+    pub fn poll(&mut self) {
         if let Some(session) = &self.pairing {
             match session.events.try_recv() {
                 Ok(pairing::Event::Prompt(prompt, reply)) => {
@@ -327,7 +336,7 @@ impl Browser {
         &mut self,
         op: Operation,
         data: Zeroizing<String>,
-        terminal: &mut DefaultTerminal,
+        terminal: Option<&mut DefaultTerminal>,
     ) -> io::Result<()> {
         self.leave_after_apply = matches!(
             &op,
@@ -361,13 +370,36 @@ impl Browser {
         } else if let Operation::Bluetooth("pair", addr) = op {
             self.pairing = Some(pairing::Session::start(addr));
             self.status = tr(self.locale, "s.wait").into();
-        } else if let Some(mut cmd) = match op.terminal_command(&data) {
+        } else if let Some(mut cmd) = match if terminal.is_some() {
+            op.terminal_command(&data)
+        } else {
+            op.graphical_command(&data)
+        } {
             Ok(cmd) => cmd,
             Err(e) => {
                 self.finished(Err(e));
                 return Ok(());
             }
         } {
+            let Some(terminal) = terminal else {
+                self.job = Some(worker(move || {
+                    let result = cmd
+                        .stdin(std::process::Stdio::null())
+                        .status()
+                        .and_then(|s| {
+                            if s.success() {
+                                Ok(())
+                            } else {
+                                Err(io::Error::other("Authorization or operation failed"))
+                            }
+                        });
+                    if result.is_ok() && matches!(op, Operation::System("language")) {
+                        settings::reload_shell();
+                    }
+                    ResultEvent::Applied(result)
+                }));
+                return Ok(());
+            };
             let result = external(terminal, &mut cmd);
             if result.is_ok() && matches!(op, Operation::System("language")) {
                 settings::reload_shell();
@@ -389,7 +421,7 @@ impl Browser {
         }
         Ok(())
     }
-    fn adjust(&mut self, forward: bool, terminal: &mut DefaultTerminal) -> io::Result<()> {
+    fn adjust(&mut self, forward: bool, terminal: Option<&mut DefaultTerminal>) -> io::Result<()> {
         if self.job.is_some() {
             return Ok(());
         }
@@ -408,7 +440,11 @@ impl Browser {
         }
         Ok(())
     }
-    fn handle(&mut self, intent: Intent, terminal: &mut DefaultTerminal) -> io::Result<bool> {
+    fn handle(
+        &mut self,
+        intent: Intent,
+        terminal: Option<&mut DefaultTerminal>,
+    ) -> io::Result<bool> {
         if self.pairing.is_some() {
             if matches!(intent, Intent::Quit | Intent::CancelEdit | Intent::Soft(4)) {
                 self.pairing = None;
@@ -950,7 +986,7 @@ pub fn run(terminal: &mut DefaultTerminal) -> io::Result<()> {
                 _ => None,
             };
             if let Some(forward) = forward {
-                browser.adjust(forward, terminal)?;
+                browser.adjust(forward, Some(terminal))?;
                 continue;
             }
         }
@@ -966,7 +1002,7 @@ pub fn run(terminal: &mut DefaultTerminal) -> io::Result<()> {
                         }
                 ),
             );
-            if browser.handle(intent, terminal)? {
+            if browser.handle(intent, Some(terminal))? {
                 return Ok(());
             }
         }

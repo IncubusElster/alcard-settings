@@ -113,3 +113,25 @@ fn settings_uses_the_same_focus_marker_and_row_fill_as_hello() {
     );
     assert_eq!(buf[(39, 1)].bg, browser.appearance.focus().bg.unwrap());
 }
+
+#[test]
+fn graphical_password_entry_hides_input_and_retains_literal_hotkeys() {
+    use alcard_input::Key;
+    let mut browser = Browser::new();
+    browser.dialog = Dialog::Edit {
+        prompt: "Wi-Fi".into(),
+        operation: Operation::Wifi {
+            iface: "wlan0".into(),
+            ssid: "example".into(),
+        },
+        text: Zeroizing::default(),
+        secret: true,
+    };
+    for ch in "4fx".chars() {
+        browser.graphical_key(Key::Text(ch)).unwrap();
+    }
+    assert!(matches!(browser.screen().contents, Contents::Message(ref msg) if msg == "***▏"));
+    browser.graphical_key(Key::Escape).unwrap();
+    assert!(!browser.editing());
+    assert!(matches!(browser.screen().contents, Contents::Rows { .. }));
+}

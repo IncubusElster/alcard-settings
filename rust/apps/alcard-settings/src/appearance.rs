@@ -47,7 +47,7 @@ impl Appearance {
         }
     }
 
-    fn refresh(&mut self) -> bool {
+    pub(crate) fn refresh(&mut self) -> bool {
         if self.watch.as_mut().is_some_and(ThemeWatch::changed) {
             if let Ok(next) = self.source.load() {
                 if next.theme != self.theme {
