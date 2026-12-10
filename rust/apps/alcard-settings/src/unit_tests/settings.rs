@@ -155,3 +155,60 @@ fn graphical_navigation_shows_only_the_visited_pages_and_current_field() {
     };
     assert_eq!(browser.screen().path, ["Язык и клавиатура", "Язык системы"]);
 }
+
+#[test]
+fn timezone_filter_uses_fourth_slot_and_keeps_editor_keys_literal() {
+    use alcard_input::{Key, PadButton};
+    let mut browser = Browser::new();
+    browser.dialog = Dialog::Zones(Zones::new(
+        vec!["Etc/UTC".into(), "Asia/Kathmandu".into()],
+        "Etc/UTC",
+    ));
+    for key in [Key::Digit(7), Key::Tab, Key::Pad(PadButton::Y)] {
+        browser.graphical_key(key).unwrap();
+        assert_eq!(browser.screen().keys, ["Enter", "", "", "", "Esc"]);
+        for key in [
+            Key::Digit(7),
+            Key::Text('f'),
+            Key::Tab,
+            Key::Pad(PadButton::Y),
+            Key::CtrlC,
+        ] {
+            assert!(!browser.graphical_key(key).unwrap());
+        }
+        assert_eq!(browser.screen().input.as_deref(), Some("7f"));
+        browser.graphical_key(Key::Escape).unwrap();
+        assert!(matches!(&browser.dialog, Dialog::Zones(z) if z.name() == Some("Etc/UTC")));
+    }
+    browser.graphical_key(Key::Tab).unwrap();
+    for c in "+05:45".chars() {
+        browser.graphical_key(Key::Text(c)).unwrap();
+    }
+    browser.graphical_key(Key::Enter).unwrap();
+    assert!(
+        matches!(&browser.dialog, Dialog::Zones(z) if z.name() == Some("Asia/Kathmandu")
+        && z.labels().next() == Some("(UTC+05:45) Asia/Kathmandu"))
+    );
+    browser.graphical_key(Key::Tab).unwrap();
+    browser.graphical_key(Key::Text('q')).unwrap();
+    browser.graphical_key(Key::Enter).unwrap();
+    for k in [Key::Up, Key::Down, Key::Enter] {
+        browser.graphical_key(k).unwrap();
+    }
+    assert!(matches!(&browser.dialog, Dialog::Zones(z) if z.name().is_none()));
+}
+
+#[test]
+fn navigation_skips_captions_in_both_directions() {
+    let rows: Vec<_> = [Action::Caption, Action::Read, Action::Caption, Action::Read]
+        .into_iter()
+        .map(|action| Row {
+            key: "s.device",
+            value: String::new(),
+            action,
+        })
+        .collect();
+    assert_eq!(next_row(&rows, 1, true), 3);
+    assert_eq!(next_row(&rows, 3, true), 1);
+    assert_eq!(next_row(&rows, 1, false), 3);
+}

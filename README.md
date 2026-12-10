@@ -15,3 +15,5 @@ cargo build --manifest-path gui/Cargo.toml --release --locked
 The first-boot dispatcher, login configuration, desktop entry, radio defaults and battery service are included under `scripts/`. The shared library submodule supplies the themes. To build the signed APK with the Alcard integration checkout, set `ALCARD_HELLO_SOURCE` to this checkout when running its `scripts/build-hello.sh build` in the prepared Alpine aarch64 builder. Cardputer keyboard maps and expansion access rules are supplied by the device image.
 
 Original software is GPL-3.0-or-later. Copyright (C) 2026 Alcard contributors. See [LICENSE](LICENSE). The shared library submodule retains its own dependency and font notices.
+
+Graphical Settings uses SDL2 for controllers and Wayland for its window and keyboard. Its timezone picker opens the filter with 7, Tab or the controller Y button. Enter applies the filter and Esc discards the edit.

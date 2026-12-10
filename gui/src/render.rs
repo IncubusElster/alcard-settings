@@ -32,7 +32,7 @@ fn breadcrumb(path: &[String], width: usize) -> String {
         .collect()
 }
 
-pub fn paint(image: &mut Pixmap, view: &Screen, theme: &Theme, scroll: &mut usize) {
+pub fn paint(image: &mut Pixmap, view: &Screen, theme: &Theme, scroll: &mut usize, tick: u64) {
     let width = image.width() as i32;
     let height = image.height() as i32;
     image.fill(chrome::rgb(theme.background));
@@ -51,22 +51,31 @@ pub fn paint(image: &mut Pixmap, view: &Screen, theme: &Theme, scroll: &mut usiz
     } else {
         status.len().min(2)
     };
-    let bottom = footer - 2 - status_rows as i32 * 10;
+    let bottom = footer - 2 - status_rows as i32 * 10 - if view.input.is_some() { 16 } else { 0 };
     match &view.contents {
         Contents::Rows { labels, selected } => {
             let visible = ((bottom - top) / 16).max(1) as usize;
             let start = selected.saturating_add(1).saturating_sub(visible);
             for (i, label) in labels.iter().enumerate().skip(start).take(visible) {
                 let y = top + 16 * (i - start) as i32;
-                if i == *selected {
+                let caption = view.captions.contains(&i);
+                if i == *selected && !caption {
                     chrome::selection(image, (3, y, width - 6, 15), theme);
                 }
-                font::text(image, 9, y + 3, label, theme.text, 38);
+                font::text(
+                    image,
+                    9,
+                    y + 3,
+                    label,
+                    if caption { theme.muted } else { theme.text },
+                    38,
+                );
             }
         }
         Contents::Message(message) => {
             let rows = lines(message, 36);
-            let visible = ((bottom - top - 7) / 11).max(1) as usize;
+            let visible =
+                ((bottom - top - if view.updating { 26 } else { 7 }) / 11).max(1) as usize;
             *scroll = (*scroll).min(rows.len().saturating_sub(visible));
             chrome::panel(
                 image,
@@ -77,24 +86,44 @@ pub fn paint(image: &mut Pixmap, view: &Screen, theme: &Theme, scroll: &mut usiz
             for (i, line) in rows.iter().skip(*scroll).take(visible).enumerate() {
                 font::text(image, 12, top + 6 + i as i32 * 11, line, theme.text, 36);
             }
-            if let Some(percent) = view.progress {
-                chrome::rounded(image, (8, bottom - 7, width - 16, 4), 2, theme.border);
-                chrome::rounded(
-                    image,
-                    (
-                        8,
-                        bottom - 7,
-                        (width - 16) * i32::from(percent.min(100)) / 100,
-                        4,
-                    ),
-                    2,
-                    theme.accent,
-                );
+            if view.updating {
+                let bar = width - 24;
+                let y = bottom - 15;
+                chrome::rounded(image, (12, y, bar, 8), 3, theme.border);
+                let (x, filled) = if let Some(percent) = view.progress {
+                    let label = format!("{percent}%");
+                    font::text(image, width - 45, y - 12, &label, theme.text, 4);
+                    (0, bar * i32::from(percent.min(100)) / 100)
+                } else {
+                    let span = bar - 36;
+                    let pos = (tick % (2 * span as u64)) as i32;
+                    (span - (span - pos).abs(), 36)
+                };
+                if filled > 0 {
+                    chrome::rounded(image, (12 + x, y, filled, 8), 3, theme.accent);
+                }
             }
         }
     }
     for (i, line) in status.iter().take(status_rows).enumerate() {
         font::text(image, 7, bottom + 2 + i as i32 * 10, line, theme.muted, 38);
+    }
+    if let Some(text) = &view.input {
+        chrome::panel(
+            image,
+            (3, footer - 17, width - 6, 16),
+            theme.surface,
+            theme.accent,
+        );
+        let skip = text.chars().count().saturating_sub(36);
+        font::text(
+            image,
+            8,
+            footer - 14,
+            &format!("{}▏", text.chars().skip(skip).collect::<String>()),
+            theme.text,
+            38,
+        );
     }
     chrome::bar(image, (0, footer, width, 16), theme);
     for (i, label) in view.keys.iter().enumerate() {

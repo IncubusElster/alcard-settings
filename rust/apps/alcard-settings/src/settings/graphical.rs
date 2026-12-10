@@ -17,7 +17,10 @@ pub struct Screen {
     pub path: Vec<String>,
     pub contents: Contents,
     pub status: String,
+    pub updating: bool,
     pub progress: Option<u16>,
+    pub captions: Vec<usize>,
+    pub input: Option<String>,
     pub keys: [&'static str; 5],
 }
 
@@ -35,18 +38,8 @@ impl Browser {
     pub fn busy(&self) -> bool {
         self.job.is_some() || self.pairing.is_some()
     }
-    pub fn editing(&self) -> bool {
-        matches!(
-            self.dialog,
-            Dialog::Edit { .. }
-                | Dialog::Pair {
-                    prompt: pairing::Prompt::Pin | pairing::Prompt::Passkey,
-                    ..
-                }
-        )
-    }
     pub fn graphical_key(&mut self, key: Key) -> io::Result<bool> {
-        self.handle(interpret(key, self.editing()), None)
+        self.handle(self.input_intent(key), None)
     }
     pub fn horizontal(&mut self, forward: bool) -> io::Result<()> {
         if matches!(self.trail.last(), Some((Page::Access(..), _)))
@@ -78,16 +71,32 @@ impl Browser {
         let back = l.text("Back", "Назад", "Atrás");
         let mut keys = ["", "", "", "", back];
         let mut status = self.status.clone();
+        let mut captions = Vec::new();
+        let mut input = None;
         let contents = if self.updating {
-            if self.cancel_job.is_none() {
-                keys[4] = "";
-            }
+            keys[4] = if self.cancel_job.is_some() {
+                l.text("Cancel", "Отмена", "Anular")
+            } else {
+                ""
+            };
             Contents::Message(std::mem::take(&mut status))
         } else {
             match &self.dialog {
                 Dialog::List => {
+                    captions = self
+                        .rows
+                        .iter()
+                        .enumerate()
+                        .filter_map(|(i, r)| matches!(r.action, Action::Caption).then_some(i))
+                        .collect();
                     if !self.busy() {
-                        keys[0] = l.text("Open", "Открыть", "Abrir");
+                        if self
+                            .rows
+                            .get(*selected)
+                            .is_some_and(|r| !matches!(r.action, Action::Caption))
+                        {
+                            keys[0] = l.text("Open", "Открыть", "Abrir");
+                        }
                         keys[2] = l.text("Reload", "Обнов.", "Cargar");
                         if let Some(row) = self.rows.get(*selected) {
                             if let Action::Inline(control) = &row.action {
@@ -110,6 +119,36 @@ impl Browser {
                             })
                             .collect(),
                         selected: *selected,
+                    }
+                }
+                Dialog::Ready => {
+                    keys[0] = l.text("Reboot", "Сейчас", "Reinic");
+                    keys[4] = l.text("Later", "Позже", "Luego");
+                    status.clear();
+                    Contents::Message(t("s.os_ready").into())
+                }
+                Dialog::Zones(zones) => {
+                    path.push(t("s.timezone").into());
+                    status = if zones.visible.is_empty() {
+                        t("s.none").into()
+                    } else {
+                        zones.filter.clone()
+                    };
+                    if let Some(draft) = &zones.draft {
+                        input = Some(draft.clone());
+                        status.clear();
+                        keys = ["Enter", "", "", "", "Esc"];
+                    } else {
+                        keys[0] = if zones.name().is_some() {
+                            l.text("Select", "Выбор", "Elegir")
+                        } else {
+                            ""
+                        };
+                        keys[3] = t("s.filter");
+                    }
+                    Contents::Rows {
+                        labels: zones.labels().map(str::to_owned).collect(),
+                        selected: zones.index,
                     }
                 }
                 Dialog::Choose {
@@ -167,6 +206,9 @@ impl Browser {
             path,
             contents,
             status,
+            updating: self.updating,
+            captions,
+            input,
             progress: self.update_percent.filter(|_| self.updating),
             keys,
         }

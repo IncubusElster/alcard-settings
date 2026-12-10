@@ -16,3 +16,4 @@ alcard-ui = { path = "../vendor/alcairn-libs/rust/crates/alcard-ui" }
 smithay-client-toolkit = { version = "=0.21.1", default-features = false, features = ["calloop", "xkbcommon"] }
 tiny-skia = { version = "=0.12.0", default-features = false, features = ["std", "simd"] }
 wayland-client = "0.31.15"
+sdl2 = "0.38"

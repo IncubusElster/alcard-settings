@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+mod gamepad;
 mod render;
 use alcard_input::Key;
 use alcard_settings::settings::{Browser, Contents, Screen};
@@ -98,9 +99,26 @@ fn main() -> Result<(), Box<dyn Error>> {
         scroll: 0,
     };
     let mut image = Pixmap::new(320, 152).unwrap();
+    let mut pads = gamepad::Gamepads::new();
+    let clock = std::time::Instant::now();
     while !state.exit {
-        let timeout = if state.browser.busy() { 100 } else { 500 };
+        let timeout = if state.view.updating
+            || (state.focused && pads.as_ref().is_some_and(gamepad::Gamepads::connected))
+        {
+            50
+        } else if state.browser.busy() {
+            100
+        } else {
+            500
+        };
         events.dispatch(Duration::from_millis(timeout), &mut state)?;
+        if let Some(pads) = &mut pads {
+            for key in pads.poll() {
+                if state.focused {
+                    state.input(key);
+                }
+            }
+        }
         state.browser.poll();
         state.dirty |= state.browser.refresh_theme();
         let view = state.browser.screen();
@@ -109,12 +127,14 @@ fn main() -> Result<(), Box<dyn Error>> {
             state.view = view;
             state.dirty = true;
         }
+        state.dirty |= state.view.updating && state.view.progress.is_none();
         if state.configured && !state.pending && state.dirty {
             render::paint(
                 &mut image,
                 &state.view,
                 state.browser.theme(),
                 &mut state.scroll,
+                (clock.elapsed().as_millis() / 20) as u64,
             );
             let surface = state.window.wl_surface();
             if state
@@ -306,6 +326,7 @@ impl KeyboardHandler for Runtime {
             Keysym::Return | Keysym::KP_Enter => Key::Enter,
             Keysym::Escape => Key::Escape,
             Keysym::BackSpace => Key::Backspace,
+            Keysym::Tab if self.browser.choosing_zone() => Key::Tab,
             Keysym::Tab if !editing => Key::Digit(6),
             Keysym::F3 if !editing => Key::Digit(7),
             Keysym::space => Key::Space,
