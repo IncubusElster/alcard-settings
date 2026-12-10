@@ -184,6 +184,17 @@ fn timezone_filter_uses_fourth_slot_and_keeps_editor_keys_literal() {
     for c in "+05:45".chars() {
         browser.graphical_key(Key::Text(c)).unwrap();
     }
+    assert!(
+        matches!(browser.screen().contents, Contents::Rows { labels, .. } if labels == ["(UTC+05:45) Asia/Kathmandu"])
+    );
+    browser.graphical_key(Key::Text('x')).unwrap();
+    assert!(
+        matches!(browser.screen().contents, Contents::Rows { labels, .. } if labels.is_empty())
+    );
+    browser.graphical_key(Key::Backspace).unwrap();
+    assert!(
+        matches!(browser.screen().contents, Contents::Rows { labels, .. } if labels.len() == 1)
+    );
     browser.graphical_key(Key::Enter).unwrap();
     assert!(
         matches!(&browser.dialog, Dialog::Zones(z) if z.name() == Some("Asia/Kathmandu")

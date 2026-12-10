@@ -129,13 +129,13 @@ impl Browser {
                 }
                 Dialog::Zones(zones) => {
                     path.push(t("s.timezone").into());
-                    status = if zones.visible.is_empty() {
+                    status = if zones.name().is_none() {
                         t("s.none").into()
                     } else {
-                        zones.filter.clone()
+                        zones.query().to_owned()
                     };
-                    if let Some(draft) = &zones.draft {
-                        input = Some(draft.clone());
+                    if zones.editing() {
+                        input = Some(zones.query().to_owned());
                         status.clear();
                         keys = ["Enter", "", "", "", "Esc"];
                     } else {
@@ -148,7 +148,7 @@ impl Browser {
                     }
                     Contents::Rows {
                         labels: zones.labels().map(str::to_owned).collect(),
-                        selected: zones.index,
+                        selected: zones.index(),
                     }
                 }
                 Dialog::Choose {
