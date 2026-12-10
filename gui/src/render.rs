@@ -130,3 +130,7 @@ pub fn paint(image: &mut Pixmap, view: &Screen, theme: &Theme, scroll: &mut usiz
         font::centered(image, 32 + i as i32 * 64, footer + 4, label, theme.text, 7);
     }
 }
+
+#[cfg(test)]
+#[path = "unit_tests/render.rs"]
+mod tests;
