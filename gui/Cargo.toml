@@ -12,8 +12,7 @@ resolver = "2"
 [dependencies]
 alcard-settings = { path = "../rust/apps/alcard-settings" }
 alcard-input = { path = "../vendor/alcairn-libs/rust/crates/alcard-input" }
-alcard-ui = { path = "../vendor/alcairn-libs/rust/crates/alcard-ui" }
+alcard-ui = { path = "../vendor/alcairn-libs/rust/crates/alcard-ui", features = ["gamepad"] }
 smithay-client-toolkit = { version = "=0.21.1", default-features = false, features = ["calloop", "xkbcommon"] }
 tiny-skia = { version = "=0.12.0", default-features = false, features = ["std", "simd"] }
 wayland-client = "0.31.15"
-sdl2 = "0.38"

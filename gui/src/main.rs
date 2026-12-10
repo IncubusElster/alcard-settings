@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-mod gamepad;
+use alcard_ui::gamepad::{Gamepads, Input};
 mod render;
 use alcard_input::Key;
 use alcard_settings::settings::{Browser, Contents, Screen};
@@ -99,11 +99,11 @@ fn main() -> Result<(), Box<dyn Error>> {
         scroll: 0,
     };
     let mut image = Pixmap::new(320, 152).unwrap();
-    let mut pads = gamepad::Gamepads::new();
+    let mut pads = Gamepads::new();
     let clock = std::time::Instant::now();
     while !state.exit {
         let timeout = if state.view.updating
-            || (state.focused && pads.as_ref().is_some_and(gamepad::Gamepads::connected))
+            || (state.focused && pads.as_ref().is_some_and(Gamepads::connected))
         {
             50
         } else if state.browser.busy() {
@@ -115,7 +115,12 @@ fn main() -> Result<(), Box<dyn Error>> {
         if let Some(pads) = &mut pads {
             for key in pads.poll() {
                 if state.focused {
-                    state.input(key);
+                    match key {
+                        Input::Soft(button) => state.input(Key::Pad(button)),
+                        Input::Up => state.input(Key::Up),
+                        Input::Down => state.input(Key::Down),
+                        Input::Left | Input::Right => {}
+                    }
                 }
             }
         }
