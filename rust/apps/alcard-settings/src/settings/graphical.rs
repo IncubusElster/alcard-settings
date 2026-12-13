@@ -171,7 +171,7 @@ impl Browser {
                     ..
                 } => {
                     path.push(field(prompt));
-                    keys[0] = "OK";
+                    keys = ["Enter", "", "", "", "Esc"];
                     Contents::Message(format!(
                         "{}▏",
                         if *secret {
@@ -188,15 +188,18 @@ impl Browser {
                 }
                 Dialog::Detail(message) => Contents::Message(message.clone()),
                 Dialog::Pair { prompt, text, .. } => {
-                    keys[0] = "OK";
                     let msg = match prompt {
                         pairing::Prompt::Confirm(code) => {
+                            keys[0] = "OK";
                             format!("{}\n{}", t("s.btconfirm"), clean(code))
                         }
                         pairing::Prompt::Display(code) => {
                             format!("{}\n{}", t("s.btshow"), clean(code))
                         }
-                        _ => format!("{}\n{}▏", t("s.btpin"), "*".repeat(text.chars().count())),
+                        pairing::Prompt::Pin | pairing::Prompt::Passkey => {
+                            keys = ["Enter", "", "", "", "Esc"];
+                            format!("{}\n{}▏", t("s.btpin"), "*".repeat(text.chars().count()))
+                        }
                     };
                     Contents::Message(msg)
                 }

@@ -118,19 +118,26 @@ fn settings_uses_the_same_focus_marker_and_row_fill_as_hello() {
 fn graphical_password_entry_hides_input_and_retains_literal_hotkeys() {
     use alcard_input::Key;
     let mut browser = Browser::new();
-    browser.dialog = Dialog::Edit {
-        prompt: "Wi-Fi".into(),
-        operation: Operation::Wifi {
+    browser.locale = Locale::Ru;
+    browser.trail.push((Page::Wifi("wlan0".into()), 0));
+    browser.rows = vec![Row {
+        key: "",
+        value: "example · 80% WPA2".into(),
+        action: Action::Password(Operation::Wifi {
             iface: "wlan0".into(),
             ssid: "example".into(),
-        },
-        text: Zeroizing::default(),
-        secret: true,
-    };
-    for ch in "4fx".chars() {
+        }),
+    }];
+    browser.graphical_key(Key::Enter).unwrap();
+    assert!(browser.editing());
+    let screen = browser.screen();
+    let prompt = screen.path.last().unwrap();
+    assert!(prompt.contains("Пароль Wi-Fi") && prompt.contains("example"));
+    assert_eq!(screen.keys, ["Enter", "", "", "", "Esc"]);
+    for ch in "4fx 578".chars() {
         browser.graphical_key(Key::Text(ch)).unwrap();
     }
-    assert!(matches!(browser.screen().contents, Contents::Message(ref msg) if msg == "***▏"));
+    assert!(matches!(browser.screen().contents, Contents::Message(ref msg) if msg == "*******▏"));
     browser.graphical_key(Key::Escape).unwrap();
     assert!(!browser.editing());
     assert!(matches!(browser.screen().contents, Contents::Rows { .. }));
@@ -222,4 +229,24 @@ fn navigation_skips_captions_in_both_directions() {
     assert_eq!(next_row(&rows, 1, true), 3);
     assert_eq!(next_row(&rows, 3, true), 1);
     assert_eq!(next_row(&rows, 1, false), 3);
+}
+
+#[test]
+fn bluetooth_display_code_has_no_local_confirmation() {
+    let mut browser = Browser::new();
+    browser.dialog = Dialog::Pair {
+        prompt: pairing::Prompt::Display("123456".into()),
+        text: Zeroizing::default(),
+        reply: None,
+    };
+    let screen = browser.screen();
+    assert_eq!(screen.keys[0], "");
+    assert!(!screen.keys[4].is_empty());
+    assert!(matches!(screen.contents, Contents::Message(ref msg) if msg.contains("123456")));
+    let mut tty = Terminal::new(TestBackend::new(40, 21)).unwrap();
+    tty.draw(|frame| browser.render(frame)).unwrap();
+    let line: String = (0..40)
+        .map(|x| tty.backend().buffer()[(x, 20)].symbol())
+        .collect();
+    assert!(line.contains(tr(browser.locale, "s.cancel_nav")));
 }
