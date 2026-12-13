@@ -332,7 +332,6 @@ impl KeyboardHandler for Runtime {
             Keysym::Escape => Key::Escape,
             Keysym::BackSpace => Key::Backspace,
             Keysym::Tab if self.browser.choosing_zone() => Key::Tab,
-            Keysym::Tab if !editing => Key::Digit(6),
             Keysym::F3 if !editing => Key::Digit(7),
             Keysym::space => Key::Space,
             _ if !editing && (5..=9).contains(&e.raw_code) => Key::Digit((e.raw_code - 1) as u8),

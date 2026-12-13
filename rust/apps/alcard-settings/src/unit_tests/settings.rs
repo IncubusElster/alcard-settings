@@ -250,3 +250,21 @@ fn bluetooth_display_code_has_no_local_confirmation() {
         .collect();
     assert!(line.contains(tr(browser.locale, "s.cancel_nav")));
 }
+
+#[test]
+fn graphical_lists_leave_the_third_softkey_inactive() {
+    use alcard_input::{Key, PadButton};
+    let mut browser = Browser::new();
+    for locale in Locale::ALL {
+        browser.locale = locale;
+        browser.status = "status".into();
+        let before = browser.screen();
+        assert_eq!(before.keys[2], "");
+        assert!(!before.keys[0].is_empty() && !before.keys[4].is_empty());
+        for key in [Key::Digit(6), Key::Pad(PadButton::Share)] {
+            assert!(!browser.graphical_key(key).unwrap());
+            assert!(!browser.busy());
+            assert!(browser.screen() == before);
+        }
+    }
+}

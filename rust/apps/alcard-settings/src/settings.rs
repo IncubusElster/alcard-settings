@@ -560,7 +560,7 @@ impl Browser {
                         self.status.clear();
                         self.reload();
                     }
-                    Intent::Soft(2) => {
+                    Intent::Soft(2) if terminal.is_some() => {
                         self.status.clear();
                         self.reload();
                     }

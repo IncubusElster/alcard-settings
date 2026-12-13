@@ -97,7 +97,6 @@ impl Browser {
                         {
                             keys[0] = l.text("Open", "Открыть", "Abrir");
                         }
-                        keys[2] = l.text("Reload", "Обнов.", "Cargar");
                         if let Some(row) = self.rows.get(*selected) {
                             if let Action::Inline(control) = &row.action {
                                 keys[1] = l.text("Edit", "Правка", "Editar");
