@@ -12,7 +12,7 @@ cargo build --manifest-path rust/Cargo.toml --release --bins --locked
 cargo build --manifest-path gui/Cargo.toml --release --locked
 ```
 
-The first-boot dispatcher, login configuration, desktop entry, radio defaults and battery service are included under `scripts/`. The shared library submodule supplies the themes. To build the signed APK with the Alcard integration checkout, set `ALCARD_HELLO_SOURCE` to this checkout when running its `scripts/build-hello.sh build` in the prepared Alpine aarch64 builder. Cardputer keyboard maps and expansion access rules are supplied by the device image.
+The first-boot dispatcher, login configuration, desktop entry, radio defaults and battery service are included under `scripts/`. The shared library submodule supplies themes and the BlueZ pairing agent. Both Settings frontends use the same agent as Files via the pairing feature of `alcard-settings-core`. Outgoing Object Push transfers are initiated in Files. To build the signed APK with the Alcard integration checkout, set `ALCARD_HELLO_SOURCE` to this checkout when running its `scripts/build-hello.sh build` in the prepared Alpine aarch64 builder. Cardputer keyboard maps and expansion access rules are supplied by the device image.
 
 Original software is GPL-3.0-or-later. Copyright (C) 2026 Alcard contributors. See [LICENSE](LICENSE). The shared library submodule retains its own dependency and font notices.
 
