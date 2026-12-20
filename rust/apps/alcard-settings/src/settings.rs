@@ -36,6 +36,8 @@ use zeroize::Zeroizing;
 
 use alcard_setup_core::zones::Zones;
 
+mod networks;
+
 enum Dialog {
     Zones(Zones),
     Ready,
@@ -73,6 +75,7 @@ enum ResultEvent {
 pub struct Browser {
     appearance: crate::appearance::Appearance,
     trail: Vec<(Page, usize)>,
+    network: networks::Refresh,
     rows: Vec<Row>,
     dialog: Dialog,
     status: String,
@@ -232,6 +235,7 @@ impl Browser {
         Self {
             appearance: crate::appearance::Appearance::new(),
             trail: vec![(Page::Home, 0)],
+            network: networks::Refresh::default(),
             rows: settings::rows(&Page::Home).expect("static home menu"),
             dialog: Dialog::List,
             status: String::new(),
@@ -265,11 +269,13 @@ impl Browser {
         interpret(key, self.editing())
     }
     fn reload(&mut self) {
+        self.network.pause();
         let page = self.trail.last().unwrap().0.clone();
         self.loading = true;
         self.job = Some(worker(move || ResultEvent::Rows(settings::rows(&page))));
     }
     pub fn poll(&mut self) {
+        self.poll_network();
         if let Some(session) = &self.pairing {
             match session.events.try_recv() {
                 Ok(pairing::Event::Prompt(prompt, reply)) => {
@@ -318,8 +324,12 @@ impl Browser {
         match result {
             ResultEvent::Rows(Ok(rows)) => {
                 self.rows = rows;
-                let current = &mut self.trail.last_mut().unwrap().1;
-                *current = (*current).min(self.rows.len().saturating_sub(1));
+                let (page, current) = self.trail.last_mut().unwrap();
+                *current = if *page == Page::Network {
+                    self.network.restore(&self.rows)
+                } else {
+                    (*current).min(self.rows.len().saturating_sub(1))
+                };
                 if self
                     .rows
                     .get(*current)
@@ -547,6 +557,9 @@ impl Browser {
         if intent == Intent::Quit {
             return Ok(true);
         }
+        if self.network_list() && self.network_key(intent) {
+            return Ok(false);
+        }
         let mut execute = None;
         match &mut self.dialog {
             Dialog::List => {
@@ -640,7 +653,7 @@ impl Browser {
                                 }
                                 Dialog::List
                             }
-                            Action::Caption => Dialog::List,
+                            Action::Caption | Action::Connected { .. } => Dialog::List,
                             Action::Read => Dialog::Detail(prompt),
                             Action::Open(next) => {
                                 self.trail.push((next, 0));
@@ -868,6 +881,12 @@ impl Browser {
                 );
                 if self.cancel_job.is_some() || self.pairing.is_some() {
                     "s.cancel_nav"
+                } else if *page == Page::Network {
+                    match self.rows.get(*index).map(|row| &row.action) {
+                        Some(Action::Connected { .. }) => "s.net_nav",
+                        Some(Action::Confirm(..) | Action::Password(_)) => "s.net_join_nav",
+                        _ => "s.net_open_nav",
+                    }
                 } else if let Page::Access(_, _) = page {
                     match self.rows.get(*index).map(|r| &r.action) {
                         Some(Action::Group(_)) => "ac.nav_group",
@@ -1064,10 +1083,11 @@ pub fn run(terminal: &mut DefaultTerminal) -> io::Result<()> {
         browser.poll();
         terminal.draw(|f| browser.render(f))?;
         let busy = browser.job.is_some() || browser.pairing.is_some();
-        if !browser
-            .appearance
-            .wait_for_input(busy.then_some(Duration::from_millis(120)))?
-        {
+        if !browser.appearance.wait_for_input(if busy {
+            Some(Duration::from_millis(120))
+        } else {
+            browser.network_list().then_some(Duration::from_millis(500))
+        })? {
             continue;
         }
         let Event::Key(k) = event::read()? else {

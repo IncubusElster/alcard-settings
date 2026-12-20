@@ -119,7 +119,7 @@ fn graphical_password_entry_hides_input_and_retains_literal_hotkeys() {
     use alcard_input::Key;
     let mut browser = Browser::new();
     browser.locale = Locale::Ru;
-    browser.trail.push((Page::Wifi("wlan0".into()), 0));
+    browser.trail.push((Page::Network, 0));
     browser.rows = vec![Row {
         key: "",
         value: "example · 80% WPA2".into(),
@@ -132,12 +132,15 @@ fn graphical_password_entry_hides_input_and_retains_literal_hotkeys() {
     assert!(browser.editing());
     let screen = browser.screen();
     let prompt = screen.path.last().unwrap();
-    assert!(prompt.contains("Пароль Wi-Fi") && prompt.contains("example"));
+    assert_eq!(prompt, "Пароль Wi-Fi");
+    assert!(matches!(screen.contents, Contents::Message(ref msg) if msg == "example · wlan0\n\n▏"));
     assert_eq!(screen.keys, ["Enter", "", "", "", "Esc"]);
     for ch in "4fx 578".chars() {
         browser.graphical_key(Key::Text(ch)).unwrap();
     }
-    assert!(matches!(browser.screen().contents, Contents::Message(ref msg) if msg == "*******▏"));
+    assert!(
+        matches!(browser.screen().contents, Contents::Message(ref msg) if msg == "example · wlan0\n\n*******▏")
+    );
     browser.graphical_key(Key::Escape).unwrap();
     assert!(!browser.editing());
     assert!(matches!(browser.screen().contents, Contents::Rows { .. }));
@@ -252,7 +255,7 @@ fn bluetooth_display_code_has_no_local_confirmation() {
 }
 
 #[test]
-fn graphical_lists_leave_the_third_softkey_inactive() {
+fn graphical_home_leaves_the_third_softkey_inactive() {
     use alcard_input::{Key, PadButton};
     let mut browser = Browser::new();
     for locale in Locale::ALL {

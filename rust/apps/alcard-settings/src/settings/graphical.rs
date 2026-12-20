@@ -98,6 +98,23 @@ impl Browser {
                             keys[0] = l.text("Open", "Открыть", "Abrir");
                         }
                         if let Some(row) = self.rows.get(*selected) {
+                            if *page == Page::Network {
+                                match row.action {
+                                    Action::Connected { .. } => {
+                                        keys[0] = l.text("Profile", "Профиль", "Perfil");
+                                        keys[1] = l.text("Disconn", "Откл.", "Desc.");
+                                        keys[2] = l.text("Menu", "Меню", "Menú");
+                                        keys[3] = l.text("Info", "Инфо", "Info");
+                                    }
+                                    Action::Password(_) | Action::Confirm(..) => {
+                                        keys[0] = l.text("Connect", "Подкл.", "Conect.")
+                                    }
+                                    Action::Apply(Operation::Radio, _) => {
+                                        keys[0] = l.text("Toggle", "Перекл.", "Cambiar")
+                                    }
+                                    _ => {}
+                                }
+                            }
                             if let Action::Inline(control) = &row.action {
                                 keys[1] = l.text("Edit", "Правка", "Editar");
                                 if control.reset {
@@ -167,18 +184,27 @@ impl Browser {
                     prompt,
                     text,
                     secret,
-                    ..
+                    operation,
                 } => {
-                    path.push(field(prompt));
                     keys = ["Enter", "", "", "", "Esc"];
-                    Contents::Message(format!(
-                        "{}▏",
+                    let message = if let Operation::Wifi { iface, ssid } = operation {
+                        // Long SSIDs must remain distinguishable on the 38-column display.
+                        path.push(t("s.password").into());
+                        format!(
+                            "{} · {}\n\n{}",
+                            clean(ssid),
+                            clean(iface),
+                            "*".repeat(text.chars().count())
+                        )
+                    } else {
+                        path.push(field(prompt));
                         if *secret {
                             "*".repeat(text.chars().count())
                         } else {
                             text.to_string()
                         }
-                    ))
+                    };
+                    Contents::Message(format!("{message}▏"))
                 }
                 Dialog::Confirm { prompt, .. } => {
                     path.push(t("s.confirm").into());

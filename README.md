@@ -16,4 +16,6 @@ The first-boot dispatcher, login configuration, desktop entry, radio defaults an
 
 Original software is GPL-3.0-or-later. Copyright (C) 2026 Alcard contributors. See [LICENSE](LICENSE). The shared library submodule retains its own dependency and font notices.
 
-Graphical Settings uses the shared gilrs backend for controllers and Wayland for its window and keyboard. Graphical lists leave the third softkey empty. They load on entry and reload after changes. Terminal Settings keeps 6 for manual refresh. The graphical timezone picker opens the filter with 7, Tab or the controller Y button. Enter applies the filter and Esc discards the edit.
+Graphical Settings uses the shared gilrs backend for controllers and Wayland for its window and keyboard. The Network page opens with Saved networks, then groups current connections and available networks under non-selectable headings. On an active connection use 4 for the profile, 5 to disconnect with confirmation, 6 for profile actions (including Forget on Wi-Fi), and 7, Tab or controller Y for details. Elsewhere terminal lists keep 6 for manual refresh. While the network list is open, background scans repeat after 15 seconds. Selection follows the interface and SSID. Password and confirmation dialogs discard pending scans and retain the original target.
+
+The graphical timezone picker opens the filter with 7, Tab or the controller Y button. Enter applies the filter and Esc discards the edit.
