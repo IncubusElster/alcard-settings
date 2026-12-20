@@ -103,6 +103,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     let clock = std::time::Instant::now();
     while !state.exit {
         let timeout = if state.view.updating
+            || state.browser.adjusting_volume()
             || (state.focused && pads.as_ref().is_some_and(Gamepads::connected))
         {
             50
@@ -119,7 +120,7 @@ fn main() -> Result<(), Box<dyn Error>> {
                         Input::Soft(button) => state.input(Key::Pad(button)),
                         Input::Up => state.input(Key::Up),
                         Input::Down => state.input(Key::Down),
-                        Input::Left | Input::Right => {}
+                        Input::Left | Input::Right => state.horizontal(key == Input::Right),
                     }
                 }
             }
@@ -318,12 +319,7 @@ impl KeyboardHandler for Runtime {
                 return;
             }
             if matches!(e.raw_code, 44 | 46) || matches!(e.keysym, Keysym::Left | Keysym::Right) {
-                if let Err(e) = self
-                    .browser
-                    .horizontal(e.raw_code == 46 || e.keysym == Keysym::Right)
-                {
-                    eprintln!("Settings: {e}");
-                }
+                self.horizontal(e.raw_code == 46 || e.keysym == Keysym::Right);
                 return;
             }
         }
@@ -393,6 +389,12 @@ delegate_dispatch2!(Runtime);
 delegate_registry!(Runtime);
 
 impl Runtime {
+    fn horizontal(&mut self, forward: bool) {
+        if let Err(e) = self.browser.horizontal(forward) {
+            eprintln!("Settings: {e}");
+        }
+    }
+
     fn input(&mut self, key: Key) {
         match self.browser.graphical_key(key) {
             Ok(exit) => self.exit = exit,

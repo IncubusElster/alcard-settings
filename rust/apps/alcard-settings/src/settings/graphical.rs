@@ -42,7 +42,7 @@ impl Browser {
         self.handle(self.input_intent(key), None)
     }
     pub fn horizontal(&mut self, forward: bool) -> io::Result<()> {
-        if matches!(self.trail.last(), Some((Page::Access(..), _)))
+        if matches!(self.trail.last(), Some((Page::Access(..) | Page::Sound, _)))
             && matches!(self.dialog, Dialog::List)
         {
             self.adjust(forward, None)?;
@@ -90,11 +90,9 @@ impl Browser {
                         .filter_map(|(i, r)| matches!(r.action, Action::Caption).then_some(i))
                         .collect();
                     if !self.busy() {
-                        if self
-                            .rows
-                            .get(*selected)
-                            .is_some_and(|r| !matches!(r.action, Action::Caption))
-                        {
+                        if self.rows.get(*selected).is_some_and(|r| {
+                            !matches!(r.action, Action::Caption | Action::Volume(_))
+                        }) {
                             keys[0] = l.text("Open", "Открыть", "Abrir");
                         }
                         if let Some(row) = self.rows.get(*selected) {
@@ -129,8 +127,9 @@ impl Browser {
                         labels: self
                             .rows
                             .iter()
-                            .map(|row| match page {
-                                Page::Access(_, mask) => access_label(l, row, *mask, 38),
+                            .map(|row| match (&row.action, page) {
+                                (Action::Volume(level), _) => volume::label(l, *level, 38),
+                                (_, Page::Access(_, mask)) => access_label(l, row, *mask, 38),
                                 _ => label(l, row),
                             })
                             .collect(),
