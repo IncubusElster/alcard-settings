@@ -103,7 +103,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     let clock = std::time::Instant::now();
     while !state.exit {
         let timeout = if state.view.updating
-            || state.browser.adjusting_volume()
+            || state.browser.adjusting()
             || (state.focused && pads.as_ref().is_some_and(Gamepads::connected))
         {
             50
@@ -126,6 +126,7 @@ fn main() -> Result<(), Box<dyn Error>> {
             }
         }
         state.browser.poll();
+        state.exit |= state.browser.flush_adjustments(None)?;
         state.dirty |= state.browser.refresh_theme();
         let view = state.browser.screen();
         if state.view != view {

@@ -18,6 +18,8 @@ Original software is GPL-3.0-or-later. Copyright (C) 2026 Alcard contributors. S
 
 Graphical Settings uses the shared gilrs backend for controllers and Wayland for its window and keyboard. The Network page opens with Saved networks, then groups current connections and available networks under non-selectable headings. On an active connection use 4 for the profile, 5 to disconnect with confirmation, 6 for profile actions (including Forget on Wi-Fi), and 7, Tab or controller Y for details. Elsewhere terminal lists keep 6 for manual refresh. While the network list is open, background scans repeat after 15 seconds. Selection follows the interface and SSID. Password and confirmation dialogs discard pending scans and retain the original target.
 
+In Display and power, use Left/Right, Z/C or the graphical controller D-pad. Brightness and battery thresholds change by five percentage points. Lock and screen-off timers change by five seconds. Disable screen-off before disabling automatic lock. A burst of brightness changes sends one authorization request after 300 ms of inactivity. The control stops at 5% when dimming.
+
 In Sound, highlight Volume and use Left/Right or Z/C to change the default output by five percentage points per press. The graphical interface also accepts the controller D-pad. The right-aligned value reflects WirePlumber’s readback. Mute remains a separate control.
 
 The graphical timezone picker opens the filter with 7, Tab or the controller Y button. Enter applies the filter and Esc discards the edit.
