@@ -480,7 +480,7 @@ impl Browser {
         }
         Ok(())
     }
-    // Coalesce rapid key presses into one privileged backlight change.
+    // Coalesce rapid key presses into one login1 backlight change.
     pub fn flush_adjustments(
         &mut self,
         terminal: Option<&mut DefaultTerminal>,
